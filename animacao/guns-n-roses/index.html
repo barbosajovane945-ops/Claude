@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Guns N' Roses - animação 9:16</title>
+<style>
+  html, body { margin: 0; background: #000; width: 1080px; height: 1920px; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Arial Black", "DejaVu Sans", sans-serif; font-weight: 900; }
+  #art { position: absolute; left: 0; top: 0; }
+  .cap {
+    position: absolute; left: 40px; right: 40px; top: 1060px;
+    text-align: center; color: #fff; font-size: 104px; line-height: 1.05; font-weight: 900;
+    text-transform: uppercase; -webkit-text-stroke: 14px #000; paint-order: stroke fill;
+    text-shadow: 0 10px 0 #000;
+  }
+  .hl { color: #ffe600; }
+  .card {
+    position: absolute; left: 80px; right: 80px; top: 170px; text-align: center;
+    background: rgba(0,0,0,0.85); color: #fff; font-size: 62px; line-height: 1.2;
+    padding: 26px 30px; border: 6px solid #fff; border-radius: 22px; text-transform: uppercase;
+  }
+  #flash { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; background: #fff; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="art" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="cards"></div>
+  <div id="caps"></div>
+  <div id="flash"></div>
+</div>
+
+<script>
+const SKIN = '#f2c49b';
+const DEFS = `<defs>
+  <radialGradient id="glow"><stop offset="0" stop-color="#ffe600" stop-opacity="0.9"/><stop offset="1" stop-color="#ffe600" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gold"><stop offset="0" stop-color="#ffd76a"/><stop offset="0.6" stop-color="#d4af37"/><stop offset="1" stop-color="#8a6d1f"/></radialGradient>
+</defs>`;
+
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const ease = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const fmt = s => s.replace(/\*(.+?)\*/g, '<span class="hl">$1</span>');
+
+// Personagem estilizado (cabeça grande, estilo cartoon)
+function person(o) {
+  const { x, y, s = 1, shirt = '#333', hair = 'short', hc = '#222', hat = false, band = false, skin = SKIN, mouth = 0, mic = false } = o;
+  let g = `<g transform="translate(${x},${y}) scale(${s})">`;
+  // cabelo que fica atrás da cabeça
+  if (hair === 'curly') {
+    g += `<ellipse cx="0" cy="-30" rx="150" ry="140" fill="${hc}"/>`;
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2;
+      g += `<circle cx="${Math.cos(a) * 140}" cy="${-30 + Math.sin(a) * 130}" r="34" fill="${hc}"/>`;
+    }
+  }
+  if (hair === 'long') g += `<rect x="-120" y="-60" width="240" height="280" rx="60" fill="${hc}"/>`;
+  if (hair === 'bob') g += `<rect x="-115" y="-80" width="230" height="200" rx="70" fill="${hc}"/>`;
+  // corpo
+  g += `<path d="M-130,330 Q-130,190 0,190 Q130,190 130,330 Z" fill="${shirt}"/>`;
+  g += `<rect x="-30" y="140" width="60" height="60" fill="${skin}"/>`;
+  // cabeça
+  g += `<circle cx="0" cy="0" r="100" fill="${skin}"/>`;
+  // cabelo por cima da testa
+  if (hair === 'short') g += `<path d="M-102,-5 Q-110,-105 0,-108 Q110,-105 102,-5 Q70,-60 0,-68 Q-70,-60 -102,-5Z" fill="${hc}"/>`;
+  if (hair === 'spiky') g += `<path d="M-104,-10 L-120,-80 L-70,-70 L-60,-140 L-20,-95 L20,-150 L40,-95 L90,-125 L80,-65 L118,-40 L104,-10 Q60,-60 0,-68 Q-60,-60 -104,-10Z" fill="${hc}"/>`;
+  if (hair === 'bob') g += `<path d="M-108,-5 Q-112,-110 0,-112 Q112,-110 108,-5 Q60,-60 0,-70 Q-60,-60 -108,-5Z" fill="${hc}"/>`;
+  // olhos e boca
+  g += `<circle cx="-36" cy="5" r="9" fill="#111"/><circle cx="36" cy="5" r="9" fill="#111"/>`;
+  const open = mouth ? 4 + Math.abs(Math.sin(mouth)) * 14 : 6;
+  g += `<ellipse cx="0" cy="52" rx="28" ry="${open}" fill="#6b1d1d"/>`;
+  // bandana vermelha (Axl)
+  if (band) g += `<path d="M-104,-62 L104,-62 L96,-34 L-96,-34Z" fill="#c1121f"/><path d="M96,-52 L150,-30 L140,-8 L96,-32Z" fill="#c1121f"/>`;
+  // cartola (Slash)
+  if (hat) g += `<rect x="-62" y="-205" width="124" height="112" fill="#0b0b0b"/><rect x="-62" y="-130" width="124" height="16" fill="#8b0000"/><rect x="-100" y="-98" width="200" height="18" fill="#0b0b0b"/>`;
+  // microfone
+  if (mic) g += `<line x1="110" y1="120" x2="70" y2="10" stroke="#ccc" stroke-width="8"/><circle cx="66" cy="0" r="18" fill="#999"/>`;
+  g += `</g>`;
+  return g;
+}
+
+function rect(x, y, w, h, fill, extra = '') { return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`; }
+
+// ---------- CENAS (tempo local lt, tempo global t) ----------
+
+function s1(lt, t) { // gancho: palco escuro com luzes vermelhas
+  const sw = Math.sin(t * 2) * 18;
+  const beam = (ang, op) => `<polygon points="540,0 250,1920 830,1920" fill="#ff1e3c" opacity="${op}" transform="rotate(${ang} 540 0)"/>`;
+  return rect(0, 0, 1080, 1920, '#12000a') + beam(-25 + sw, 0.3) + beam(25 - sw, 0.3)
+    + `<ellipse cx="540" cy="1000" rx="700" ry="220" fill="#5a0010" opacity="0.5"/>`
+    + person({ x: 540, y: 560, s: 1.1, shirt: '#050505', skin: '#050505', hair: 'long', hc: '#050505', mic: true, mouth: t * 6 });
+}
+
+function s2(lt) { // ônibus chega, Axl desce
+  const bx = lt < 5 ? lerp(-520, 330, ease(lt / 4)) : lerp(330, 1500, ease((lt - 5) / 2.5));
+  const bus = `<g transform="translate(${bx},0)">`
+    + `<rect x="-210" y="560" width="420" height="270" rx="30" fill="#e63946" stroke="#000" stroke-width="8"/>`
+    + [-150, -40, 70].map(x => `<rect x="${x}" y="600" width="90" height="90" fill="#a8dadc" stroke="#000" stroke-width="6"/>`).join('')
+    + `<circle cx="-120" cy="850" r="42" fill="#111"/><circle cx="110" cy="850" r="42" fill="#111"/></g>`;
+  const sky = rect(0, 0, 1080, 830, '#ffb347') + `<circle cx="850" cy="300" r="120" fill="#ffd166"/>`;
+  const ground = rect(0, 830, 1080, 1090, '#3a3f58') + rect(0, 830, 1080, 14, '#000');
+  let axl = '';
+  if (lt >= 5) {
+    const ax = lerp(200, 540, ease((lt - 5) / 6));
+    const bob = Math.abs(Math.sin(lt * 10)) * -6;
+    axl = person({ x: ax, y: 560 + bob, s: 0.95, shirt: '#2a9d8f', hair: 'curly', hc: '#d9480f', band: true })
+      + `<rect x="${ax + 120}" y="760" width="120" height="90" fill="#6d597a" stroke="#000" stroke-width="6"/>`;
+  }
+  return sky + ground + bus + axl;
+}
+
+function s3(lt) { // a ideia: lâmpada acende sobre Izzy
+  const on = lt > 6 ? ease((lt - 6) / 0.4) : 0;
+  return rect(0, 0, 1080, 1920, '#2d1b47') + rect(0, 900, 1080, 1020, '#4a2c2a')
+    + `<line x1="380" y1="470" x2="380" y2="520" stroke="#000" stroke-width="8"/>`
+    + `<path d="M320,560 L440,560 L400,515 L360,515 Z" fill="#222"/>`
+    + `<circle cx="380" cy="572" r="200" fill="url(#glow)" opacity="${on * 0.9}"/>`
+    + `<circle cx="380" cy="566" r="18" fill="#ffe600" opacity="${on ? 1 : 0.25}"/>`
+    + person({ x: 380, y: 740, s: 1, shirt: '#1b1b1b', hair: 'bob', hc: '#111' })
+    + person({ x: 720, y: 740, s: 1, shirt: '#4361ee', hair: 'short', hc: '#222' });
+}
+
+function s4(lt) { // os cartazes se fundem no nome da banda
+  const m = ease((lt - 5) / 1.2);
+  const cA = lerp(-200, 270, ease(lt / 2));
+  const cB = lerp(1280, 810, ease(lt / 2));
+  const poster = (cx, fill, label) => `<g opacity="${1 - m}">`
+    + `<rect x="${cx - 180}" y="500" width="360" height="480" rx="18" fill="${fill}" stroke="#000" stroke-width="10"/>`
+    + `<text x="${cx}" y="760" font-family="Arial Black, DejaVu Sans, sans-serif" font-weight="900" font-size="46" fill="#fff" text-anchor="middle">${label}</text></g>`;
+  const name = `<text x="540" y="760" font-family="Arial Black, DejaVu Sans, sans-serif" font-weight="900" font-size="92" fill="#ff0040" stroke="#000" stroke-width="12" paint-order="stroke" text-anchor="middle" opacity="${m}" transform="translate(540,760) scale(${0.4 + 0.6 * m}) translate(-540,-760)">GUNS N' ROSES</text>`;
+  return rect(0, 0, 1080, 1920, '#0d0d0d')
+    + poster(cA, '#1d3557', 'L.A.<tspan x="' + cA + '" dy="70">GUNS</tspan>')
+    + poster(cB, '#ff4d6d', 'HOLLYWOOD<tspan x="' + cB + '" dy="70">ROSE</tspan>')
+    + name;
+}
+
+function s5(lt) { // entra o Slash, Duff e Adler aparecem
+  const sl = lerp(1300, 640, ease(lt / 3));
+  const op = clamp01((lt - 4) / 0.6);
+  return rect(0, 0, 1080, 1920, '#0c0c14')
+    + `<polygon points="540,0 300,1000 780,1000" fill="#ffffff" opacity="0.07"/>`
+    + rect(0, 900, 1080, 1020, '#1f1f2b')
+    + `<g opacity="${op}">`
+    + person({ x: 330, y: 640, s: 1, shirt: '#6b4226', hair: 'spiky', hc: '#e9c46a' })
+    + person({ x: 880, y: 640, s: 1, shirt: '#2a9d8f', hair: 'short', hc: '#e9c46a' })
+    + `<circle cx="880" cy="870" r="90" fill="#e63946" stroke="#000" stroke-width="8"/></g>`
+    + person({ x: sl, y: 620, s: 1.05, shirt: '#c1121f', hair: 'curly', hc: '#4a2c17', hat: true })
+    + `<g transform="translate(${sl},620) rotate(-25)"><rect x="-260" y="150" width="380" height="36" rx="12" fill="#2b2b2b"/><ellipse cx="90" cy="168" rx="70" ry="60" fill="#8b0000"/></g>`;
+}
+
+function s6(lt, t) { // formação clássica
+  const people = [
+    { x: 150, o: { shirt: '#2a9d8f', hair: 'curly', hc: '#d9480f', band: true }, name: 'AXL', role: 'VOCAIS', at: 67 },
+    { x: 330, o: { shirt: '#c1121f', hair: 'curly', hc: '#4a2c17', hat: true }, name: 'SLASH', role: 'GUITARRA', at: 68 },
+    { x: 540, o: { shirt: '#111', hair: 'bob', hc: '#111' }, name: 'IZZY', role: 'GUITARRA', at: 69 },
+    { x: 750, o: { shirt: '#6b4226', hair: 'spiky', hc: '#e9c46a' }, name: 'DUFF', role: 'BAIXO', at: 70 },
+    { x: 930, o: { shirt: '#2a9d8f', hair: 'short', hc: '#e9c46a' }, name: 'ADLER', role: 'BATERIA', at: 71 },
+  ];
+  const hand = t * Math.PI * 2 * 60 / 60; // ponteiro girando
+  let svg = rect(0, 0, 1080, 1920, '#1e1e2e') + rect(0, 880, 1080, 1040, '#2b2b40');
+  svg += `<circle cx="540" cy="440" r="70" fill="#fff" stroke="#000" stroke-width="8"/>`
+    + `<line x1="540" y1="440" x2="540" y2="395" stroke="#000" stroke-width="7" transform="rotate(${hand * 360} 540 440)"/>`;
+  svg += `<text x="540" y="565" font-family="Arial Black, DejaVu Sans, sans-serif" font-weight="900" font-size="56" fill="#ffe600" text-anchor="middle" stroke="#000" stroke-width="8" paint-order="stroke">JUNHO DE 1985</text>`;
+  for (const p of people) {
+    svg += person({ x: p.x, y: 720, s: 0.6, ...p.o });
+    if (t >= p.at) {
+      svg += `<text x="${p.x}" y="950" font-family="Arial Black, DejaVu Sans, sans-serif" font-weight="900" font-size="42" fill="#fff" text-anchor="middle" stroke="#000" stroke-width="8" paint-order="stroke">${p.name}</text>`
+        + `<text x="${p.x}" y="992" font-family="Arial Black, DejaVu Sans, sans-serif" font-weight="900" font-size="28" fill="#ffe600" text-anchor="middle" stroke="#000" stroke-width="6" paint-order="stroke">${p.role}</text>`;
+    }
+  }
+  return svg;
+}
+
+function s7(lt) { // disco dourado
+  const pop = ease(lt / 0.6);
+  const rot = lt * 120;
+  return rect(0, 0, 1080, 1920, '#222')
+    + `<circle cx="540" cy="640" r="${280 * pop}" fill="transparent"/>`
+    + `<g transform="translate(540,700) scale(${pop}) rotate(${rot})">`
+    + `<circle r="280" fill="url(#gold)" stroke="#000" stroke-width="8"/>`
+    + [230, 190, 150].map(r => `<circle r="${r}" fill="none" stroke="#7a5c12" stroke-width="4" opacity="0.6"/>`).join('')
+    + `<circle r="90" fill="#c1121f" stroke="#000" stroke-width="6"/><circle r="10" fill="#fff"/></g>`;
+}
+
+// ---------- ROTEIRO ----------
+// s: início, e: fim (segundos), cap: legenda principal (*palavra* = amarela)
+const SCENES = [
+  { s: 0,  e: 7,  art: s1, cap: 'A MAIOR *BANDA DE ROCK*' },
+  { s: 7,  e: 20, art: s2, cap: 'AXL + *IZZY*' },
+  { s: 20, e: 35, art: s3, cap: 'A IDEIA FOI *DO IZZY*' },
+  { s: 35, e: 47, art: s4, cap: "GUNS + ROSES = *GN'R*" },
+  { s: 47, e: 62, art: s5, cap: 'NASCE O *SLASH*' },
+  { s: 62, e: 73, art: s6, cap: 'A *FORMAÇÃO CLÁSSICA*' },
+  { s: 73, e: 80, art: s7, cap: '*30 MILHÕES* DE CÓPIAS' },
+];
+
+// Textos de tela: visíveis de t até u
+const CARDS = [
+  { t: 4,    u: 7,    x: 'NASCEU DA JUNÇÃO DE *DUAS BANDAS*' },
+  { t: 7,    u: 14,   x: 'AXL ROSE, NASCIDO *WILLIAM BRUCE ROSE JR.*' },
+  { t: 14,   u: 17,   x: 'MUDOU-SE PARA *LOS ANGELES*' },
+  { t: 17,   u: 20,   x: 'FORMOU O *HOLLYWOOD ROSE* COM IZZY' },
+  { t: 22,   u: 28,   x: 'EM 1984, IZZY MORAVA COM *TRACII GUNS* (L.A. GUNS)' },
+  { t: 28,   u: 32,   x: 'L.A. GUNS PRECISAVA DE *VOCALISTA*' },
+  { t: 32,   u: 35,   x: 'IZZY SUGERIU *AXL*' },
+  { t: 37,   u: 40,   x: 'MARÇO DE *1985*, LOS ANGELES' },
+  { t: 40,   u: 47,   x: 'FUNDADORES: *AXL, IZZY E TRACII GUNS*' },
+  { t: 49,   u: 52,   x: 'TRACII GUNS *SAIU*' },
+  { t: 52,   u: 58,   x: 'ENTRAM *SLASH* (CARTOLA, SOLOS) E *STEVEN ADLER* (BATERIA)' },
+  { t: 58,   u: 62,   x: 'SLASH, ADLER E DUFF JÁ TOCAVAM JUNTOS NA *ROAD CREW*' },
+  { t: 75,   u: 78,   x: '1987 – *APPETITE FOR DESTRUCTION*' },
+  { t: 78,   u: 80,   x: 'QUER A *PARTE 2* (BRIGAS E SEPARAÇÃO)? COMENTE' },
+];
+
+function setT(t) {
+  let sc = SCENES.find(x => t >= x.s && t < x.e) || SCENES[SCENES.length - 1];
+  const lt = t - sc.s;
+  document.getElementById('art').innerHTML = DEFS + sc.art(lt, t);
+
+  const k = 0.85 + 0.15 * ease(lt / 0.25);
+  document.getElementById('caps').innerHTML = `<div class="cap" style="transform:scale(${k})">${fmt(sc.cap)}</div>`;
+
+  let cards = '';
+  for (const c of CARDS) {
+    if (t >= c.t && t < c.u) {
+      const a = clamp01((t - c.t) / 0.2);
+      cards += `<div class="card" style="opacity:${a};transform:translateY(${(1 - a) * -20}px)">${fmt(c.x)}</div>`;
+    }
+  }
+  document.getElementById('cards').innerHTML = cards;
+
+  document.getElementById('flash').style.opacity = lt < 0.12 ? (0.6 * (1 - lt / 0.12)).toFixed(3) : 0;
+}
+setT(0);
+</script>
+</body>
+</html>
