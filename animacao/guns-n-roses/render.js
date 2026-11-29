@@ -25,7 +25,7 @@ const out = process.argv[3];
   await browser.close();
   execFileSync('ffmpeg', [
     '-y', '-framerate', String(FPS), '-i', path.join(framesDir, '%05d.jpg'),
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', out,
+    '-c:v', 'libx264', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-crf', '20', out,
   ], { stdio: 'inherit' });
   console.log('OK', out);
 })().catch(e => { console.error(e); process.exit(1); });
